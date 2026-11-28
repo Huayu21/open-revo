@@ -17,9 +17,26 @@ jobs:
           node-version: 20
 
       - name: Setup pnpm
-        uses: pnpm/action-setup@v4
-        with:
-          run_install: false
+        shell: pwsh
+        run: |
+          npm install -g pnpm@10.32.1
+          pnpm --version
+
+      - name: Normalize pnpm workspace config
+        shell: pwsh
+        run: |
+          $p = "pnpm-workspace.yaml"
+          $lines = Get-Content $p
+          $out = New-Object System.Collections.Generic.List[string]
+          $skip = $false
+          foreach ($line in $lines) {
+            if ($line -match '^allowBuilds\s*:') { $skip = $true; continue }
+            if ($skip -and $line -match '^\s+\S') { continue }
+            $skip = $false
+            $out.Add($line)
+          }
+          $out | Set-Content -Path $p -Encoding utf8
+          Get-Content $p
 
       - name: Setup Rust
         uses: dtolnay/rust-toolchain@stable
